@@ -16,6 +16,8 @@ const PKGS = [
   ['app.revanced.android.apps.youtube.music', 'YouTube Music ReVanced'],
   ['app.rvx.android.apps.youtube.music', 'YouTube Music ReVanced Extended'],
   ['app.morphe.android.apps.youtube.music', 'YouTube Music Morphe'],
+  ['com.google.android.apps.youtube.music', 'YouTube Music ReVanced en root (remplace YT Music)'],
+  ['com.vanced.android.apps.youtube.music', 'YouTube Music Vanced (ancienne version)'],
 ];
 
 const DEFAULT_SUBJECTS = [
