@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0d">
+<title>Espace de travail</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+
+  <!-- CHRONO -->
+  <section class="view" id="view-chrono">
+    <h1>Espace de travail</h1>
+    <div class="chips" id="chips"></div>
+    <div class="card timer" id="timerCard">
+      <div class="subj"><span class="dot"></span><span id="curSubj"></span></div>
+      <div class="state" id="timerState"></div>
+      <div class="clock" id="clock">00:00:00</div>
+      <div class="controls" id="controls"></div>
+    </div>
+    <button class="btn musicbtn" id="quickMusic" data-act="favMusic" hidden></button>
+    <div class="card">
+      <h3>Aujourd'hui</h3>
+      <div id="today"></div>
+    </div>
+  </section>
+
+  <!-- MUSIQUE -->
+  <section class="view" id="view-music" hidden>
+    <h1>Musique</h1>
+    <div class="card">
+      <p class="muted small" style="margin-top:0">Tes playlists s'ouvrent dans YouTube ReVanced. Elles continuent en arrière-plan pendant que le chrono tourne ici. Reviens dans l'appli quand tu veux, le chrono ne s'arrête pas.</p>
+      <button class="btn" data-act="openApp" id="openAppBtn">Ouvrir YouTube ReVanced</button>
+    </div>
+    <div class="card" id="playerCard" hidden>
+      <h3>Lecteur intégré</h3>
+      <div class="player" id="player"></div>
+      <p class="muted small">La lecture s'arrête si tu quittes l'appli ou éteins l'écran. Pour écouter en arrière-plan, utilise « Ouvrir ».</p>
+      <button class="btn" data-act="closePlayer">Fermer le lecteur</button>
+    </div>
+    <div class="card">
+      <h3>Mes playlists</h3>
+      <div id="musicList"></div>
+      <form id="musicForm" class="addform">
+        <input name="name" placeholder="Nom (ex : Lofi révisions)" autocomplete="off">
+        <input name="url" placeholder="Lien YouTube (Partager → Copier le lien)" required autocomplete="off" inputmode="url">
+        <button class="btn primary">Ajouter</button>
+      </form>
+      <p class="muted small">★ = playlist favorite : un bouton apparaît sous le chrono pour la lancer directement.</p>
+    </div>
+  </section>
+
+  <!-- RAPPORT -->
+  <section class="view" id="view-report" hidden>
+    <h1>Rapport</h1>
+    <div class="weeknav">
+      <button class="btn" data-act="prevWeek" aria-label="Semaine précédente">‹</button>
+      <div class="lbl" id="weekLabel"></div>
+      <button class="btn" data-act="nextWeek" id="nextWeek" aria-label="Semaine suivante">›</button>
+    </div>
+    <div class="card">
+      <div class="hero" id="hero"></div>
+      <div class="delta" id="heroDelta"></div>
+      <div id="heroGoal"></div>
+    </div>
+    <div class="card">
+      <div class="row between">
+        <h3 style="margin:0">Par matière</h3>
+        <label class="small muted row">Comparer avec <select id="cmpSelect"></select></label>
+      </div>
+      <div id="subjRows"></div>
+      <div class="legend" id="subjLegend"></div>
+    </div>
+    <div class="card">
+      <h3>Par jour</h3>
+      <div class="cols" id="dayCols"></div>
+      <div class="xl" id="dayLabels"></div>
+      <div class="legend" id="dayLegend"></div>
+    </div>
+    <div class="card">
+      <h3>10 dernières semaines</h3>
+      <div class="cols evo" id="evoCols"></div>
+      <div class="xl" id="evoLabels"></div>
+      <p class="muted small">Touche une semaine pour l'afficher.</p>
+    </div>
+    <div class="card hist">
+      <div class="row between">
+        <h3 style="margin:0">Sessions</h3>
+        <button class="btn" data-act="addSession">+ Ajouter</button>
+      </div>
+      <div id="history"></div>
+    </div>
+  </section>
+
+  <!-- RÉGLAGES -->
+  <section class="view" id="view-settings" hidden>
+    <h1>Réglages</h1>
+    <div class="card">
+      <h3>Objectifs</h3>
+      <div class="seg-ctl" id="goalMode">
+        <button data-goal="none">Aucun</button>
+        <button data-goal="weekly">Semaine</button>
+        <button data-goal="daily">Jour</button>
+        <button data-goal="both">Les deux</button>
+      </div>
+      <p class="muted small">Les objectifs se règlent par matière ci-dessous, en heures.</p>
+    </div>
+    <div class="card">
+      <h3>Matières</h3>
+      <div id="subjEdit"></div>
+      <button class="btn" data-act="addSubject" style="margin-top:10px">+ Ajouter une matière</button>
+    </div>
+    <div class="card">
+      <h3>Appli de musique</h3>
+      <select id="pkgSelect" style="width:100%">
+        <option value="app.revanced.android.youtube">YouTube ReVanced</option>
+        <option value="app.revanced.android.apps.youtube.music">YouTube Music ReVanced</option>
+        <option value="com.google.android.youtube">YouTube (officiel)</option>
+        <option value="custom">Autre (nom du paquet)…</option>
+      </select>
+      <input id="pkgCustom" placeholder="ex : app.revanced.android.youtube" style="width:100%;margin-top:8px" hidden>
+    </div>
+    <div class="card">
+      <h3>Écran</h3>
+      <label class="row"><input type="checkbox" id="wakeChk"> Garder l'écran allumé pendant le chrono</label>
+    </div>
+    <div class="card">
+      <h3>Sauvegarde</h3>
+      <p class="muted small" style="margin-top:0">Tes données sont stockées uniquement sur ce téléphone. Exporte-les de temps en temps.</p>
+      <div class="row wrap">
+        <button class="btn" data-act="export">Exporter</button>
+        <button class="btn" data-act="import">Importer</button>
+        <button class="btn danger" data-act="reset">Tout effacer</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-tab="chrono" aria-selected="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2h5M12 2v3"/></svg>Chrono</button>
+  <button data-tab="music">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Musique</button>
+  <button data-tab="report">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Rapport</button>
+  <button data-tab="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</button>
+</nav>
+
+<div id="tip" hidden></div>
+<div id="toast"></div>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
