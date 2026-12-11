@@ -116,13 +116,13 @@
     </div>
     <div class="card">
       <h3>Appli de musique</h3>
-      <select id="pkgSelect" style="width:100%">
-        <option value="app.revanced.android.youtube">YouTube ReVanced</option>
-        <option value="app.revanced.android.apps.youtube.music">YouTube Music ReVanced</option>
-        <option value="com.google.android.youtube">YouTube (officiel)</option>
-        <option value="custom">Autre (nom du paquet)…</option>
-      </select>
-      <input id="pkgCustom" placeholder="ex : app.revanced.android.youtube" style="width:100%;margin-top:8px" hidden>
+      <p class="muted small" style="margin-top:0">Touche « Tester » : si c'est ton appli ReVanced qui s'ouvre, reviens ici et touche « Utiliser ». Si l'appli n'est pas installée, un message te le dira.</p>
+      <div id="pkgList"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="pkgCustom" placeholder="Autre nom de paquet…" style="flex:1;min-width:0" autocomplete="off" autocapitalize="off">
+        <button class="btn sm" data-act="testCustom">Tester</button>
+        <button class="btn sm" data-act="useCustom">Utiliser</button>
+      </div>
     </div>
     <div class="card">
       <h3>Écran</h3>

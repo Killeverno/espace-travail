@@ -138,6 +138,12 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); p
 .subj-edit label { font-size: 13px; color: var(--ink2); }
 .subj-edit.off { opacity: .55; }
 
+.pkg { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--grid); }
+.pkg .n { flex: 1; min-width: 0; font-size: 14px; }
+.pkg .n small { display: block; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pkg.on .n { color: var(--ink); font-weight: 600; }
+.pkg .cur { color: var(--good); font-size: 13px; font-weight: 700; }
+
 /* Navigation */
 nav.tabs {
   position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--surface);

@@ -7,6 +7,16 @@ const OTHER = '#898781';
 const KEY = 'espace-travail.v1';
 const DAY = 86400000;
 const MIN_SESSION = 30000;
+// Noms de paquets Android connus des différentes versions de ReVanced
+const PKGS = [
+  ['app.revanced.android.youtube', 'YouTube ReVanced (ReVanced Manager)'],
+  ['app.rvx.android.youtube', 'YouTube ReVanced Extended (RVX)'],
+  ['app.morphe.android.youtube', 'YouTube Morphe'],
+  ['com.google.android.youtube', 'ReVanced installé en root (remplace YouTube)'],
+  ['app.revanced.android.apps.youtube.music', 'YouTube Music ReVanced'],
+  ['app.rvx.android.apps.youtube.music', 'YouTube Music ReVanced Extended'],
+  ['app.morphe.android.apps.youtube.music', 'YouTube Music Morphe'],
+];
 
 const DEFAULT_SUBJECTS = [
   ['maths', 'Maths', true], ['info', 'Informatique', true], ['phys', 'Physique-Chimie', true],
@@ -341,15 +351,26 @@ function canonical(m, host) {
   if (!p) return m.url;
   return p.v ? `https://${host}/watch?v=${p.v}${p.list ? '&list=' + p.list : ''}` : `https://${host}/playlist?list=${p.list}`;
 }
+// Si le paquet n'est pas installé, Chrome revient sur l'appli avec #music?missing=… au lieu d'ouvrir YouTube officiel.
+const missingUrl = pkg => location.origin + location.pathname + '#settings?missing=' + encodeURIComponent(pkg);
 function openInApp(m) {
   const host = S.musicPkg.includes('music') ? 'music.youtube.com' : 'www.youtube.com';
-  const url = canonical(m, host);
-  const u = new URL(url);
-  location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=${S.musicPkg};S.browser_fallback_url=${encodeURIComponent(url)};end`;
+  const u = new URL(canonical(m, host));
+  location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=${S.musicPkg};S.browser_fallback_url=${encodeURIComponent(missingUrl(S.musicPkg))};end`;
 }
-function openAppOnly() {
-  location.href = `intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${S.musicPkg};end`;
+function openAppOnly(pkg = S.musicPkg) {
+  location.href = `intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${pkg};S.browser_fallback_url=${encodeURIComponent(missingUrl(pkg))};end`;
 }
+function checkMissing(hash) {
+  const m = hash.match(/missing=([^&]+)/);
+  if (!m) return;
+  const pkg = decodeURIComponent(m[1]);
+  setTimeout(() => alert(`L'appli « ${pkg} » n'est pas installée sur ce téléphone.\n\nTeste les autres noms dans « Appli de musique » pour trouver ta version de ReVanced.`), 300);
+}
+addEventListener('hashchange', () => {
+  const h = location.hash;
+  if (h.includes('missing=')) { showTab('settings'); checkMissing(h); }
+});
 function playHere(m) {
   const p = parseYT(m.url); if (!p) return;
   const src = p.v
@@ -360,8 +381,8 @@ function playHere(m) {
   $('#playerCard').scrollIntoView({ behavior: 'smooth' });
 }
 function pkgName() {
-  const o = $(`#pkgSelect option[value="${S.musicPkg}"]`);
-  return o ? o.textContent : S.musicPkg;
+  const p = PKGS.find(x => x[0] === S.musicPkg);
+  return p ? p[1].replace(/ \(.*\)$/, '') : 'l\'appli de musique';
 }
 function renderMusic() {
   $('#openAppBtn').textContent = 'Ouvrir ' + pkgName();
@@ -393,10 +414,13 @@ function renderSettings() {
       </div>`}
     </div>`;
   }).join('');
-  const known = $$('#pkgSelect option').some(o => o.value === S.musicPkg);
-  $('#pkgSelect').value = known ? S.musicPkg : 'custom';
-  $('#pkgCustom').hidden = known;
-  if (!known) $('#pkgCustom').value = S.musicPkg;
+  const list = PKGS.some(p => p[0] === S.musicPkg) ? PKGS : [...PKGS, [S.musicPkg, 'Paquet personnalisé']];
+  $('#pkgList').innerHTML = list.map(([pkg, name]) => `
+    <div class="pkg ${pkg === S.musicPkg ? 'on' : ''}">
+      <span class="n">${esc(name)}<small>${esc(pkg)}</small></span>
+      <button class="btn sm" data-test="${esc(pkg)}">Tester</button>
+      ${pkg === S.musicPkg ? '<span class="cur">✓ utilisée</span>' : `<button class="btn sm" data-use="${esc(pkg)}">Utiliser</button>`}
+    </div>`).join('');
   $('#wakeChk').checked = S.wakeLock;
 }
 
@@ -490,6 +514,8 @@ document.addEventListener('click', e => {
   const here = t.closest('[data-here]'); if (here) return playHere(S.music.find(m => m.id === here.dataset.here));
   const md = t.closest('[data-mdel]');
   if (md) { S.music = S.music.filter(m => m.id !== md.dataset.mdel); if (S.favMusic === md.dataset.mdel) S.favMusic = null; save(); return render(); }
+  const tst = t.closest('[data-test]'); if (tst) return openAppOnly(tst.dataset.test);
+  const use = t.closest('[data-use]'); if (use) return usePkg(use.dataset.use);
   const g = t.closest('[data-goal]'); if (g) { S.goalMode = g.dataset.goal; save(); renderSettings(); return render(); }
   const sd = t.closest('[data-sdel]');
   if (sd) {
@@ -514,6 +540,8 @@ document.addEventListener('click', e => {
     case 'stop': return stopTimer();
     case 'favMusic': { const m = S.music.find(x => x.id === S.favMusic); if (m) openInApp(m); return; }
     case 'openApp': return openAppOnly();
+    case 'testCustom': { const v = $('#pkgCustom').value.trim(); if (v) openAppOnly(v); return; }
+    case 'useCustom': return usePkg($('#pkgCustom').value);
     case 'closePlayer': $('#player').innerHTML = ''; $('#playerCard').hidden = true; return;
     case 'prevWeek': viewWeek = addDays(viewWeek, -7); cmpWeek = null; return renderReport();
     case 'nextWeek': viewWeek = addDays(viewWeek, 7); cmpWeek = null; return renderReport();
@@ -559,11 +587,11 @@ $('#subjEdit').addEventListener('change', e => {
   save(); render();
 });
 
-$('#pkgSelect').addEventListener('change', e => {
-  if (e.target.value === 'custom') { $('#pkgCustom').hidden = false; $('#pkgCustom').focus(); return; }
-  S.musicPkg = e.target.value; $('#pkgCustom').hidden = true; save(); render();
-});
-$('#pkgCustom').addEventListener('change', e => { const v = e.target.value.trim(); if (v) { S.musicPkg = v; save(); render(); } });
+function usePkg(pkg) {
+  pkg = (pkg || '').trim();
+  if (!/^[A-Za-z][\w]*(\.[A-Za-z_][\w]*)+$/.test(pkg)) { toast('Nom de paquet invalide (ex : app.revanced.android.youtube)'); return; }
+  S.musicPkg = pkg; save(); renderSettings(); render(); toast('Appli de musique enregistrée');
+}
 $('#wakeChk').addEventListener('change', e => { S.wakeLock = e.target.checked; save(); if (!S.wakeLock) releaseWake(); else if (S.running?.since) wake(); });
 
 $('#importFile').addEventListener('change', async e => {
@@ -594,4 +622,6 @@ setInterval(() => { if (S.running && tab === 'chrono') renderToday(); }, 20000);
 if (S.running && S.running.since) wake();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
-showTab(location.hash.slice(1) || 'chrono');
+const hash0 = location.hash;
+showTab(hash0.slice(1).split('?')[0] || 'chrono');
+checkMissing(hash0);
