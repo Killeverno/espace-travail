@@ -144,6 +144,11 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); p
 .pkg.on .n { color: var(--ink); font-weight: 600; }
 .pkg .cur { color: var(--good); font-size: 13px; font-weight: 700; }
 
+.wizard p { font-size: 14px; line-height: 1.45; }
+.wizard .step { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.wizard .btn.big { flex: 1; }
+details summary { cursor: pointer; padding: 4px 0; }
+
 /* Navigation */
 nav.tabs {
   position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--surface);

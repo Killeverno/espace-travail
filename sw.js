@@ -1,5 +1,5 @@
 // Cache hors-ligne. Change VERSION à chaque mise à jour des fichiers.
-const VERSION = 'et-v3';
+const VERSION = 'et-v4';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable.png'];
 

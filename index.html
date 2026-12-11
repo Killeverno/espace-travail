@@ -32,10 +32,7 @@
   <!-- MUSIQUE -->
   <section class="view" id="view-music" hidden>
     <h1>Musique</h1>
-    <div class="card">
-      <p class="muted small" style="margin-top:0">Tes playlists s'ouvrent dans YouTube ReVanced. Elles continuent en arrière-plan pendant que le chrono tourne ici. Reviens dans l'appli quand tu veux, le chrono ne s'arrête pas.</p>
-      <button class="btn" data-act="openApp" id="openAppBtn">Ouvrir YouTube ReVanced</button>
-    </div>
+    <div class="card wizard" id="wizard"></div>
     <div class="card" id="playerCard" hidden>
       <h3>Lecteur intégré</h3>
       <div class="player" id="player"></div>
@@ -116,13 +113,16 @@
     </div>
     <div class="card">
       <h3>Appli de musique</h3>
-      <p class="muted small" style="margin-top:0">Touche « Tester » : si c'est ton appli ReVanced qui s'ouvre, reviens ici et touche « Utiliser ». Si l'appli n'est pas installée, un message te le dira.</p>
-      <div id="pkgList"></div>
-      <div class="row" style="margin-top:10px">
-        <input id="pkgCustom" placeholder="Autre nom de paquet…" style="flex:1;min-width:0" autocomplete="off" autocapitalize="off">
-        <button class="btn sm" data-act="testCustom">Tester</button>
-        <button class="btn sm" data-act="useCustom">Utiliser</button>
-      </div>
+      <p class="muted small" style="margin-top:0">Le plus simple : onglet <b>Musique</b> → « Trouver mon appli ReVanced ».</p>
+      <details>
+        <summary class="small muted">Réglage manuel (avancé)</summary>
+        <div id="pkgList"></div>
+        <div class="row" style="margin-top:10px">
+          <input id="pkgCustom" placeholder="Autre nom de paquet…" style="flex:1;min-width:0" autocomplete="off" autocapitalize="off">
+          <button class="btn sm" data-act="testCustom">Tester</button>
+          <button class="btn sm" data-act="useCustom">Utiliser</button>
+        </div>
+      </details>
     </div>
     <div class="card">
       <h3>Écran</h3>

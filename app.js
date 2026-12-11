@@ -8,17 +8,24 @@ const KEY = 'espace-travail.v1';
 const DAY = 86400000;
 const MIN_SESSION = 30000;
 // Noms de paquets Android connus des différentes versions de ReVanced
-const PKGS = [
-  ['app.revanced.android.youtube', 'YouTube ReVanced (ReVanced Manager)'],
-  ['app.rvx.android.youtube', 'YouTube ReVanced Extended (RVX)'],
-  ['app.morphe.android.youtube', 'YouTube Morphe'],
-  ['com.google.android.youtube', 'ReVanced installé en root (remplace YouTube)'],
-  ['app.revanced.android.apps.youtube.music', 'YouTube Music ReVanced'],
-  ['app.rvx.android.apps.youtube.music', 'YouTube Music ReVanced Extended'],
-  ['app.morphe.android.apps.youtube.music', 'YouTube Music Morphe'],
-  ['com.google.android.apps.youtube.music', 'YouTube Music ReVanced en root (remplace YT Music)'],
-  ['com.vanced.android.apps.youtube.music', 'YouTube Music Vanced (ancienne version)'],
-];
+// (le nom officiel est en dernier : c'est aussi celui de ReVanced installé en root)
+const CANDIDATES = {
+  yt: [
+    ['app.revanced.android.youtube', 'YouTube ReVanced'],
+    ['app.rvx.android.youtube', 'YouTube ReVanced Extended'],
+    ['app.morphe.android.youtube', 'YouTube Morphe'],
+    ['com.vanced.android.youtube', 'YouTube Vanced'],
+    ['com.google.android.youtube', 'YouTube (root ou officiel)'],
+  ],
+  ytm: [
+    ['app.revanced.android.apps.youtube.music', 'YouTube Music ReVanced'],
+    ['app.rvx.android.apps.youtube.music', 'YouTube Music ReVanced Extended'],
+    ['app.morphe.android.apps.youtube.music', 'YouTube Music Morphe'],
+    ['com.vanced.android.apps.youtube.music', 'YouTube Music Vanced'],
+    ['com.google.android.apps.youtube.music', 'YouTube Music (root ou officiel)'],
+  ],
+};
+const PKGS = [...CANDIDATES.yt, ...CANDIDATES.ytm];
 
 const DEFAULT_SUBJECTS = [
   ['maths', 'Maths', true], ['info', 'Informatique', true], ['phys', 'Physique-Chimie', true],
@@ -354,24 +361,94 @@ function canonical(m, host) {
   return p.v ? `https://${host}/watch?v=${p.v}${p.list ? '&list=' + p.list : ''}` : `https://${host}/playlist?list=${p.list}`;
 }
 // Si le paquet n'est pas installé, Chrome revient sur l'appli avec #music?missing=… au lieu d'ouvrir YouTube officiel.
-const missingUrl = pkg => location.origin + location.pathname + '#settings?missing=' + encodeURIComponent(pkg);
+const missingUrl = pkg => location.origin + location.pathname + '#music?missing=' + encodeURIComponent(pkg);
 function openInApp(m) {
   const host = S.musicPkg.includes('music') ? 'music.youtube.com' : 'www.youtube.com';
   const u = new URL(canonical(m, host));
   location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=${S.musicPkg};S.browser_fallback_url=${encodeURIComponent(missingUrl(S.musicPkg))};end`;
 }
+// Chrome n'autorise que les liens « web » vers les applis : on ouvre donc la page d'accueil youtube.com / music.youtube.com.
 function openAppOnly(pkg = S.musicPkg) {
-  location.href = `intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${pkg};S.browser_fallback_url=${encodeURIComponent(missingUrl(pkg))};end`;
+  const host = pkg.includes('music') ? 'music.youtube.com' : 'www.youtube.com';
+  location.href = `intent://${host}/#Intent;scheme=https;package=${pkg};S.browser_fallback_url=${encodeURIComponent(missingUrl(pkg))};end`;
 }
 function checkMissing(hash) {
   const m = hash.match(/missing=([^&]+)/);
   if (!m) return;
   const pkg = decodeURIComponent(m[1]);
-  setTimeout(() => alert(`L'appli « ${pkg} » n'est pas installée sur ce téléphone.\n\nTeste les autres noms dans « Appli de musique » pour trouver ta version de ReVanced.`), 300);
+  if (W && W.pending) {
+    const c = CANDIDATES[W.kind][W.idx];
+    return nextCandidate(`« ${c[1]} » n'est pas installée sur ton téléphone. On passe à la suivante.`);
+  }
+  setTimeout(() => alert(`L'appli « ${pkg} » n'est pas installée sur ce téléphone.\n\nDans l'onglet Musique, touche « Trouver mon appli ReVanced ».`), 300);
 }
 addEventListener('hashchange', () => {
   const h = location.hash;
-  if (h.includes('missing=')) { showTab('settings'); checkMissing(h); }
+  if (h.includes('missing=')) { showTab('music'); checkMissing(h); }
+});
+
+/* ---------- Assistant : trouver l'appli ReVanced ---------- */
+let W = null;
+try { W = JSON.parse(sessionStorage.getItem('wiz') || 'null'); } catch (e) { }
+function setW(w) {
+  W = w;
+  if (w) sessionStorage.setItem('wiz', JSON.stringify(w)); else sessionStorage.removeItem('wiz');
+  renderWizard();
+}
+function nextCandidate(msg) {
+  const n = W.idx + 1;
+  if (n >= CANDIDATES[W.kind].length) return setW({ step: 'none', kind: W.kind });
+  setW({ step: 'try', kind: W.kind, idx: n, msg });
+}
+function renderWizard() {
+  const el = $('#wizard'); if (!el) return;
+  let h;
+  if (!W) {
+    h = `<h3>Appli de musique</h3>
+      <p>Tes playlists s'ouvrent dans : <b>${esc(pkgName())}</b><br><span class="muted small">${esc(S.musicPkg)}</span></p>
+      <p class="muted small">La musique continue en arrière-plan, et le chrono continue ici même si tu changes d'appli.</p>
+      <div class="row wrap"><button class="btn" data-act="openApp">Ouvrir l'appli</button>
+      <button class="btn" data-w="start">Trouver mon appli ReVanced</button></div>`;
+  } else if (W.step === 'kind') {
+    h = `<div class="step">Étape 1</div><h3>Tu écoutes ta musique sur…</h3>
+      <div class="row"><button class="btn primary big" data-w="kind:ytm">YouTube Music</button>
+      <button class="btn primary big" data-w="kind:yt">YouTube</button></div>
+      <p><button class="btn sm" data-w="cancel">Annuler</button></p>`;
+  } else if (W.step === 'try') {
+    const list = CANDIDATES[W.kind], [pkg, label] = list[W.idx];
+    h = `<div class="step">Essai ${W.idx + 1} sur ${list.length}</div>
+      ${W.msg ? `<p class="muted">${esc(W.msg)}</p>` : ''}
+      <p>1. Touche <b>Essayer</b>.<br>2. Si une appli s'ouvre, <b>reviens ici</b> avec le bouton retour ou le menu des applis récentes.</p>
+      <div class="row"><button class="btn primary big" data-w="try">Essayer</button></div>
+      <p class="muted small">On teste : ${esc(label)} (${esc(pkg)})<br><button class="btn sm" data-w="cancel" style="margin-top:8px">Annuler</button></p>`;
+  } else if (W.step === 'ask') {
+    h = `<div class="step">Vérification</div><h3>Une appli s'est ouverte.</h3>
+      <p>Est-ce que c'était <b>ta version ReVanced</b> (celle où la musique continue écran éteint), et pas l'appli officielle ?</p>
+      <div class="row"><button class="btn primary big" data-w="yes">Oui</button><button class="btn big" data-w="no">Non</button></div>`;
+  } else if (W.step === 'none') {
+    h = `<h3>Pas trouvée</h3>
+      <p>Aucun des noms connus ne correspond à ton appli. Installe l'appli gratuite <b>Package Name Viewer 2.0</b> (Play Store), cherche ton appli ReVanced dedans, et envoie-moi le nom affiché (du genre <i>xxx.xxx.youtube.music</i>).</p>
+      <button class="btn" data-w="cancel">Fermer</button>`;
+  } else if (W.step === 'done') {
+    h = `<h3>C'est réglé ✓</h3><p>Tes playlists s'ouvriront maintenant dans <b>${esc(pkgName())}</b>.</p>
+      <button class="btn" data-w="cancel">OK</button>`;
+  }
+  el.innerHTML = h;
+}
+function wizAction(a) {
+  if (a === 'start') return setW({ step: 'kind' });
+  if (a === 'cancel') return setW(null);
+  if (a.startsWith('kind:')) return setW({ step: 'try', kind: a.slice(5), idx: 0 });
+  if (!W || !W.kind) return;
+  const [pkg] = CANDIDATES[W.kind][W.idx] || [];
+  if (a === 'try') { setW({ ...W, pending: true, hidden: false, msg: '' }); return openAppOnly(pkg); }
+  if (a === 'yes') { S.musicPkg = pkg; save(); render(); return setW({ step: 'done' }); }
+  if (a === 'no') return nextCandidate('D\'accord, ce n\'était pas la bonne. On essaie la suivante.');
+}
+document.addEventListener('visibilitychange', () => {
+  if (!W || !W.pending) return;
+  if (document.visibilityState === 'hidden') setW({ ...W, hidden: true });
+  else if (W.hidden) { showTab('music'); setW({ ...W, step: 'ask', pending: false, hidden: false }); }
 });
 function playHere(m) {
   const p = parseYT(m.url); if (!p) return;
@@ -384,10 +461,10 @@ function playHere(m) {
 }
 function pkgName() {
   const p = PKGS.find(x => x[0] === S.musicPkg);
-  return p ? p[1].replace(/ \(.*\)$/, '') : 'l\'appli de musique';
+  return p ? p[1] : 'appli personnalisée';
 }
 function renderMusic() {
-  $('#openAppBtn').textContent = 'Ouvrir ' + pkgName();
+  renderWizard();
   $('#musicList').innerHTML = S.music.length ? S.music.map(m => `
     <div class="mitem">
       <button class="star ${S.favMusic === m.id ? 'on' : ''}" data-fav="${m.id}" aria-label="Favorite">${S.favMusic === m.id ? '★' : '☆'}</button>
@@ -516,6 +593,7 @@ document.addEventListener('click', e => {
   const here = t.closest('[data-here]'); if (here) return playHere(S.music.find(m => m.id === here.dataset.here));
   const md = t.closest('[data-mdel]');
   if (md) { S.music = S.music.filter(m => m.id !== md.dataset.mdel); if (S.favMusic === md.dataset.mdel) S.favMusic = null; save(); return render(); }
+  const wz = t.closest('[data-w]'); if (wz) return wizAction(wz.dataset.w);
   const tst = t.closest('[data-test]'); if (tst) return openAppOnly(tst.dataset.test);
   const use = t.closest('[data-use]'); if (use) return usePkg(use.dataset.use);
   const g = t.closest('[data-goal]'); if (g) { S.goalMode = g.dataset.goal; save(); renderSettings(); return render(); }
